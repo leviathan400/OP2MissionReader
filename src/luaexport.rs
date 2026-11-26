@@ -2021,9 +2021,10 @@ fn patch_text(buf: &mut [u8], old: &str, new: &str) -> Result<()> {
     Ok(())
 }
 
-/// A copy of OP2Lua's stub DLL with the mission's menu name, map, tech tree, type and player count, as
-/// `op2lua-newmission --type --players` makes it, whether it's a unit mission (no base: the game greys the command
-/// pane's base buttons and hides the stores, as in Tutorial 2), and the computer players it asks for (`DescBlockEx`).
+/// A copy of OP2Lua's stub DLL with the mission's menu name, map, tech tree, type, player count and max tech level
+/// (the game gives the player every free topic up to it, so the template's 12 would hand out research the original
+/// never gave), whether it's a unit mission (no base: the game greys the command pane's base buttons and hides the
+/// stores, as in Tutorial 2), and the computer players it asks for (`DescBlockEx`).
 #[allow(clippy::too_many_arguments)]
 pub fn stub(
     template: &[u8],
@@ -2032,6 +2033,7 @@ pub fn stub(
     tech: &str,
     mission_type: i32,
     players: i32,
+    max_tech: i32,
     unit_mission: bool,
     ai_players: i32,
 ) -> Result<Vec<u8>> {
@@ -2048,10 +2050,12 @@ pub fn stub(
         buf[i..i + len].fill(0);
         buf[i..i + value.len() * 2].copy_from_slice(&wide(&value));
     }
-    // DescBlock: mission type (i32 at 0), player count (low byte of the i32 at 4), unit-mission flag (i32 at 12).
+    // DescBlock: mission type (i32 at 0), player count (low byte of the i32 at 4), max tech level (i32 at 8),
+    // unit-mission flag (i32 at 12).
     let i = find(&buf, &DESC_BLOCK).context("the stub's DescBlock isn't the template's (Colony, 2 players)")?;
     buf[i..i + 4].copy_from_slice(&mission_type.to_le_bytes());
     buf[i + 4] = players as u8;
+    buf[i + 8..i + 12].copy_from_slice(&max_tech.to_le_bytes());
     buf[i + 12..i + 16].copy_from_slice(&i32::from(unit_mission).to_le_bytes());
     if ai_players > 0 {
         let at = desc_block_ex(&buf).context("the stub's DescBlockEx isn't in its file (a stub built some other way?)")?;
@@ -2069,4 +2073,33 @@ fn desc_block_ex(buf: &[u8]) -> Option<usize> {
     let off = rva - s.rva;
     // The block's 32 bytes must lie in the section's file data, and its first field still be zero.
     (off + 32 <= s.raw_size).then_some((s.raw_offset + off) as usize).filter(|&at| buf.get(at..at + 4) == Some(&[0, 0, 0, 0]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stand-in template: the stub's placeholders and its DescBlock, each zero-padded as in the stub's .data.
+    fn template() -> Vec<u8> {
+        let mut t = vec![0u8; 16];
+        for text in [LEVEL_DESC, MAP_NAME, TECH_TREE] {
+            t.extend_from_slice(text.as_bytes());
+            t.resize(t.len() + 1024 - text.len(), 0);
+        }
+        t.extend_from_slice(&DESC_BLOCK);
+        t.extend_from_slice(&[0, 0, 0, 0]);
+        t
+    }
+
+    #[test]
+    fn stub_writes_the_descriptor() {
+        let b = stub(&template(), "Eden Mission 1 (Lua)", "e01.map", "edentek.txt", 1, 2, 3, false, 0)
+            .unwrap();
+        let i = b.len() - 16;
+        let word = |at: usize| i32::from_le_bytes(b[at..at + 4].try_into().unwrap());
+        assert_eq!((word(i), word(i + 4), word(i + 8), word(i + 12)), (1, 2, 3, 0), "type, players, max tech, unit");
+        assert!(find(&b, b"Eden Mission 1 (Lua)\0").is_some());
+        assert!(find(&b, b"e01.map\0").is_some() && find(&b, b"edentek.txt\0").is_some());
+        assert!(find(&b, LEVEL_DESC.as_bytes()).is_none());
+    }
 }

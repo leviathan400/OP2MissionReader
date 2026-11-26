@@ -2,6 +2,13 @@
 
 Notable changes to OP2MissionReader (binary `op2dll`). The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.1] - 2026-11-26
+
+### Fixed
+- `op2dll lua` writes the original's max tech level into the mission DLL (`DescBlock`). The DLL kept the template's
+  12, so the game gave the player every free topic up to level 12 (Concrete Walls, the EDWARD Satellite ...) where
+  an original with a lower level gave none of them; the placement already had the right `max_tech`.
+
 ## [0.4.0] - 2026-11-20
 
 ### Added

@@ -625,7 +625,7 @@ fn lua_cli(dll: &Path, out: &Path, simple: bool, stub: Option<&Path>, game_dir: 
     let template = std::fs::read(&stub).with_context(|| format!("reading {}", stub.display()))?;
     let desc = inspect::inspect(dll, None)?.desc.with_context(|| format!("{} isn't a mission", dll.display()))?;
     let lua = luaexport::convert(dll, game_dir, simple, &mut |s| eprintln!("  {s}"))?;
-    let bytes = luaexport::stub(&template, &lua.name, &desc.map_name, &desc.techtree_name, desc.mission_type, desc.num_players, desc.unit_mission, lua.ai_players)?;
+    let bytes = luaexport::stub(&template, &lua.name, &desc.map_name, &desc.techtree_name, desc.mission_type, desc.num_players, desc.max_tech_level, desc.unit_mission, lua.ai_players)?;
     std::fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
     let write = |name: String, data: &[u8]| -> Result<()> {
         let path = out.join(name);
