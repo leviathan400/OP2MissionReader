@@ -1139,14 +1139,38 @@ pub fn convert(dll: &Path, report: &crate::inspect::Report, progress: &mut dyn F
         );
     }
     let _ = writeln!(p, "  }},\n\n  units = {{");
+    // In the order Normal's setup makes them, all players together (a unit's id is its place in that order, and a
+    // setup may make players' units in turn: us_them.dll): each matched to its CreateUnit call by owner and tile. A unit
+    // no call matches comes after them.
+    let made_at: Vec<(i32, (i32, i32))> = firsts[1]
+        .calls
+        .iter()
+        .filter(|c| c.phase == "InitProc" && c.api == "TethysGame::CreateUnit")
+        .filter_map(|c| {
+            let a: Vec<&str> =
+                c.args.iter().flat_map(|a| a.split(',')).map(|s| s.trim().trim_matches(|ch| ch == '(' || ch == ')')).collect();
+            Some((int(a.get(4)?)?, (int(a.get(2)?)? - pad, int(a.get(3)?)?)))
+        })
+        .collect();
+    let mut used = vec![false; made_at.len()];
+    let mut placed_units: Vec<(usize, i32, usize, &Unit)> = Vec::new();
     for (id, us) in &common {
-        if us.is_empty() {
-            continue;
+        for (k, u) in us.iter().take(placed_of[id]).enumerate() {
+            let n = made_at.iter().enumerate().position(|(i, m)| !used[i] && *m == (*id, u.tile));
+            if let Some(i) = n {
+                used[i] = true;
+            }
+            placed_units.push((n.unwrap_or(made_at.len()), *id, k, u));
         }
-        let _ = writeln!(p, "    -- Player {}", id + 1);
-        for u in us.iter().take(placed_of[id]) {
-            let _ = writeln!(p, "    {{ {}, player = {}, at = {} }},", unit_fields(u, true), id + 1, at(u.tile));
+    }
+    placed_units.sort_by_key(|&(n, id, k, _)| (n, id, k));
+    let mut last = None;
+    for (_, id, _, u) in placed_units {
+        if last != Some(id) {
+            let _ = writeln!(p, "    -- Player {}", id + 1);
+            last = Some(id);
         }
+        let _ = writeln!(p, "    {{ {}, player = {}, at = {} }},", unit_fields(u, true), id + 1, at(u.tile));
     }
     let _ = writeln!(p, "  }},\n\n  walls = {{");
     for (t, w) in &common_walls {

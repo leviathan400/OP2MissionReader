@@ -1,6 +1,6 @@
 [package]
 name = "op2dll"
-version = "0.4.1"
+version = "0.4.2"
 edition = "2024"
 license = "GPL-3.0-or-later"
 description = "Outpost 2 mission DLL viewer and converter: runs a mission's setup in an x86 sandbox, draws its starting map, and rewrites it as OP2Lua"

@@ -303,7 +303,7 @@ files and Lua missions the user asks for.
 
 ## 10. Project identification
 
-- **Name:** OP2MissionReader (crate and binary `op2dll`), version 0.4.1.
+- **Name:** OP2MissionReader (crate and binary `op2dll`), version 0.4.2.
 - **Repository:** github.com/leviathan400/OP2MissionReader.
 - **Contact:** Leviathan (leviathan400).
 - **Last updated:** 2026-11-20.

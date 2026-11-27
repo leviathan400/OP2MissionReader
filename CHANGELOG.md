@@ -2,6 +2,13 @@
 
 Notable changes to OP2MissionReader (binary `op2dll`). The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.2] - 2026-11-27
+
+### Fixed
+- `op2dll lua` writes a colony-type mission's placement units in the order its setup makes them. They were grouped
+  by player, so where a setup makes players' units in turn (`us_them.dll`) every unit got a different id from the
+  original's and the Lua mission went its own way from the first tick.
+
 ## [0.4.1] - 2026-11-26
 
 ### Fixed
